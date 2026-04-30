@@ -1,19 +1,24 @@
 const jwt = require("jsonwebtoken");
 
-const authMiddleware = (req, res, next) => {
+const JWT_SECRET = process.env.JWT_SECRET || "secretkey";
+
+module.exports = (req, res, next) => {
   const token = req.headers.authorization;
 
   if (!token) {
-    return res.status(401).json({ message: "No token, access denied" });
+    return res.status(401).json({ message: "No token provided" });
   }
 
   try {
-    const verified = jwt.verify(token, "secretkey");
-    req.user = verified;
+    // Handle both "Bearer token" and plain token formats
+    const actualToken = token.startsWith("Bearer ") 
+      ? token.slice(7) 
+      : token;
+      
+    const decoded = jwt.verify(actualToken, JWT_SECRET);
+    req.user = decoded;
     next();
-  } catch {
-    res.status(400).json({ message: "Invalid token" });
+  } catch (err) {
+    return res.status(401).json({ message: "Invalid or expired token" });
   }
 };
-
-module.exports = authMiddleware;
